@@ -1,5 +1,6 @@
 """Tests for the arranging logic in update.py. No network and no RefTrace: python3 -m unittest discover -s scripts"""
 import unittest
+from unittest import mock
 
 import update
 
@@ -74,6 +75,20 @@ class Learn(unittest.TestCase):
         # Legacy stands outside code, and `command` is never accessed with a dot.
         self.assertEqual({"InvocationContext": "1.0.0", "SetHandler": "1.0.0"}, facts["retired"])
         self.assertEqual(["2.0.0-beta5", "9.0.0"], facts["versions"])
+
+    def test_a_cut_answer_is_asked_for_again_and_then_refused(self):
+        page = "# Page\n" + "text " * 400
+        answers = iter(["", "Too many requests", page])
+        with mock.patch.object(update, "learn_answer", side_effect=lambda url: next(answers)), \
+                mock.patch.object(update.time, "sleep") as sleep:
+            self.assertEqual(page, update.learn_text("https://learn.example/page", len(page)))
+            self.assertEqual(2, sleep.call_count)
+        with mock.patch.object(update, "learn_answer", return_value="Too many requests"), \
+                mock.patch.object(update.time, "sleep"):
+            with self.assertRaisesRegex(update.UpdateError, "nothing was written"):
+                update.learn_text("https://learn.example/page", len(page))
+        self.assertTrue(update.complete_answer("x" * 200, 10))
+        self.assertFalse(update.complete_answer("x" * 199, 10))
 
     def test_document_is_stable_and_reports_age(self):
         page = {"url": "https://learn.example/page", "title": "Page", "updated": "2025-12-04T22:24:00.0000000Z",

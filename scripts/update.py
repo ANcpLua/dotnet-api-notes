@@ -175,8 +175,28 @@ def http(url: str, *, data: bytes | None = None, headers: dict[str, str]) -> str
     raise AssertionError("unreachable")
 
 
-def learn_text(url: str) -> str:
-    """The page as the Microsoft Learn MCP server hands it to an agent (tool microsoft_docs_fetch)."""
+def learn_text(url: str, page_characters: int) -> str:
+    """The page as the Microsoft Learn MCP server hands it to an agent (tool microsoft_docs_fetch).
+
+    The server has answered with a short or empty text for a page that exists (seen 2026-11-29 from a
+    GitHub runner). Facts taken from such an answer would replace good notes with empty ones, so an answer
+    much shorter than the page's own Markdown is asked for again and then refused.
+    """
+    text = ""
+    for attempt in range(4):
+        text = learn_answer(url)
+        if complete_answer(text, page_characters):
+            return text
+        time.sleep(5 * (attempt + 1))
+    raise UpdateError(f"Microsoft Learn MCP returned {len(text)} characters for {url}, whose page has "
+                      f"{page_characters}; nothing was written. The answer began: {text[:200]!r}")
+
+
+def complete_answer(text: str, page_characters: int) -> bool:
+    return len(text) >= max(200, page_characters // 2)
+
+
+def learn_answer(url: str) -> str:
     call = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
             "params": {"name": "microsoft_docs_fetch", "arguments": {"url": url}}}
     answer = http(LEARN_MCP, data=json.dumps(call).encode(),
@@ -195,17 +215,21 @@ def learn_text(url: str) -> str:
     raise UpdateError(f"Microsoft Learn MCP gave no result for {url}")
 
 
-def learn_metadata(url: str) -> dict[str, str]:
-    """Front matter of the page's Markdown form: title, updated_at, ms.date, git_commit_id, ..."""
+def learn_metadata(url: str) -> tuple[dict[str, str], int]:
+    """Front matter of the page's Markdown form (title, updated_at, ms.date, git_commit_id, ...) and the
+    length of its body, which tells a complete MCP answer from a cut one."""
     text = http(url, headers={"Accept": "text/markdown"})
-    if not text.startswith("---\n"):
+    if not text.startswith("---\n") or "\n---\n" not in text:
         raise UpdateError(f"{url} returned no Markdown front matter")
+    front, body = text[4:].split("\n---\n", 1)
     metadata = {}
-    for line in text[4:].split("\n---\n", 1)[0].splitlines():
+    for line in front.splitlines():
         key, separator, value = line.partition(":")
         if separator and key and not key.startswith((" ", "-")):
             metadata[key.strip()] = value.strip().strip("'\"")
-    return metadata
+    if "updated_at" not in metadata:
+        raise UpdateError(f"{url} names no updated_at date; nothing was written")
+    return metadata, len(body)
 
 
 def code_identifiers(markdown: str) -> set[str]:
@@ -275,8 +299,8 @@ def learn_document(package: str, version: str, published: str | None, pages: lis
 
 
 def read_learn_page(url: str, published: str | None, current: dict[str, set[str]], retired: dict) -> dict:
-    metadata = learn_metadata(url)
-    facts = page_facts(learn_text(url), current, retired)
+    metadata, page_characters = learn_metadata(url)
+    facts = page_facts(learn_text(url, page_characters), current, retired)
     updated = metadata.get("updated_at", "")
     if updated and published:
         days = days_between(updated, published)
