@@ -1,0 +1,90 @@
+"""Tests for the arranging logic in update.py. No network and no RefTrace: python3 -m unittest discover -s scripts"""
+import unittest
+
+import update
+
+
+def api(*types):
+    return {"assemblies": [{"types": [{"name": name, "members": [{"name": member} for member in members]}
+                                       for name, members in types]}]}
+
+
+class Names(unittest.TestCase):
+    def test_simple_name_drops_namespace_nesting_and_arity(self):
+        self.assertEqual("Option", update.simple_name("System.CommandLine.Option`1"))
+        self.assertEqual("Inner", update.simple_name("N.Outer`1+Inner`2"))
+        self.assertEqual("Global", update.simple_name("Global"))
+
+    def test_api_names_skip_constructors_operators_and_enum_storage(self):
+        names = update.api_names(api(("A.B.Command", [".ctor", "Add", "op_Implicit"]), ("A.Kind", ["value__", "One"])))
+        self.assertEqual({"Command", "Kind"}, names["types"])
+        self.assertEqual({"Add", "One"}, names["members"])
+        self.assertEqual({"A", "B"}, names["namespaces"])
+
+    def test_retired_names_are_those_last_seen_in_an_older_version(self):
+        last_seen = {}
+        update.record_names(last_seen, update.api_names(api(("N.Old", ["SetHandler", "Count", "Keep"]))), "1.0.0")
+        update.record_names(last_seen, update.api_names(api(("N.New", ["Keep"]))), "2.0.0")
+        retired = update.retired_names(last_seen, "2.0.0", ambiguous={"Count"})
+        self.assertEqual({"Old": "1.0.0"}, retired["types"])
+        self.assertEqual({"SetHandler": "1.0.0"}, retired["members"])
+
+    def test_ambiguous_names_cover_the_base_library_and_namespace_parts(self):
+        current = update.api_names(api(("Pkg.Completions.Item", ["Label"])))
+        base = update.api_names(api(("System.Console", ["WriteLine"])))
+        self.assertEqual({"Console", "WriteLine", "System", "Pkg", "Completions"}, update.ambiguous_names(current, base))
+
+
+class Changes(unittest.TestCase):
+    COMPARISON = "\n".join([
+        "# Pkg 1.0.0 to 2.0.0", "", "- Types: 0 added, 0 removed, 1 changed", "", "## Changed types", "",
+        "### N.T\\`1", "", "```diff", "  class N.T`1<T>", "+ public System.Void M()", "# not a heading", "```"]) + "\n"
+
+    def test_section_demotes_headings_but_not_code(self):
+        section = update.change_section("Pkg", "2.0.0", "2026-11-10T13:09:04Z", "1.0.0", self.COMPARISON)
+        lines = section.split("\n")
+        self.assertEqual("## 2.0.0 (published 2026-11-10), since 1.0.0", lines[0])
+        self.assertIn("### Changed types", lines)
+        self.assertIn("#### N.T\\`1", lines)
+        self.assertIn("# not a heading", lines)
+        self.assertNotIn("# Pkg 1.0.0 to 2.0.0", lines)
+        self.assertTrue(section.endswith("```\n"))
+
+    def test_sections_round_trip_and_list_versions_newest_first(self):
+        newest = update.change_section("Pkg", "2.0.0", "2026-11-10T13:09:04Z", "1.0.0", self.COMPARISON)
+        first = update.first_section("1.0.0", None)
+        text = update.changes_header("Pkg") + "\n" + "\n".join([newest, first])
+        self.assertEqual(["2.0.0", "1.0.0"], update.tracked_versions(text))
+        self.assertEqual([newest, first], update.split_sections(text))
+        self.assertIn("publish date not recorded", first)
+
+
+class Learn(unittest.TestCase):
+    PAGE = "\n".join([
+        "Use `Option<T>` and call `rootCommand.SetHandler(...)`. Version 2.0.0-beta5 changed this; see 9.0.0 and 10.0.",
+        "```csharp", "var command = new RootCommand();", "command.SetAction(result => Console.WriteLine(result.Count));",
+        "InvocationContext context;", "```", "Plain text mentions SetHandler2 and Legacy without code."])
+
+    def test_page_facts_match_types_anywhere_and_members_only_after_a_dot(self):
+        current = {"types": {"RootCommand", "Option"}, "members": {"SetAction", "Count", "RootCommand"}}
+        retired = {"types": {"InvocationContext": "1.0.0", "Legacy": "1.0.0"}, "members": {"SetHandler": "1.0.0", "command": "1.0.0"}}
+        facts = update.page_facts(self.PAGE, current, retired)
+        self.assertEqual(["Option", "RootCommand"], facts["types"])
+        self.assertEqual(["Count", "SetAction"], facts["members"])
+        # Legacy stands outside code, and `command` is never accessed with a dot.
+        self.assertEqual({"InvocationContext": "1.0.0", "SetHandler": "1.0.0"}, facts["retired"])
+        self.assertEqual(["2.0.0-beta5", "9.0.0"], facts["versions"])
+
+    def test_document_is_stable_and_reports_age(self):
+        page = {"url": "https://learn.example/page", "title": "Page", "updated": "2025-12-04T22:24:00.0000000Z",
+                "ms_date": "", "commit": "", "commit_url": "", "age": "updated 340 days before it was published",
+                "types": ["Option"], "members": [], "retired": {"SetHandler": "1.0.0"}, "versions": []}
+        document = update.learn_document("Pkg", "2.0.0", "2026-11-10T13:09:04Z", [page])
+        self.assertEqual(document, update.learn_document("Pkg", "2.0.0", "2026-11-10T13:09:04Z", [page]))
+        self.assertIn("| [Page](https://learn.example/page) | 2025-12-04 | updated 340 days before it was published | 1 |", document)
+        self.assertIn("- Names in its code that this version no longer has: `SetHandler` (last in 1.0.0)", document)
+        self.assertEqual(340, update.days_between("2025-12-04T22:24:00.0000000Z", "2026-11-10T13:09:04Z"))
+
+
+if __name__ == "__main__":
+    unittest.main()

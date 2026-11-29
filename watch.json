@@ -1,0 +1,20 @@
+{
+  "packages": [
+    {
+      "id": "System.CommandLine",
+      "history": ["2.0.0-beta4.22272.1", "2.0.0-beta5.25306.1", "2.0.0", "2.0.15"],
+      "learn": [
+        "https://learn.microsoft.com/en-us/dotnet/standard/commandline/",
+        "https://learn.microsoft.com/en-us/dotnet/standard/commandline/get-started-tutorial",
+        "https://learn.microsoft.com/en-us/dotnet/standard/commandline/syntax",
+        "https://learn.microsoft.com/en-us/dotnet/standard/commandline/how-to-parse-and-invoke",
+        "https://learn.microsoft.com/en-us/dotnet/standard/commandline/how-to-customize-parsing-and-validation",
+        "https://learn.microsoft.com/en-us/dotnet/standard/commandline/how-to-configure-the-parser",
+        "https://learn.microsoft.com/en-us/dotnet/standard/commandline/how-to-customize-help",
+        "https://learn.microsoft.com/en-us/dotnet/standard/commandline/how-to-enable-tab-completion",
+        "https://learn.microsoft.com/en-us/dotnet/standard/commandline/design-guidance",
+        "https://learn.microsoft.com/en-us/dotnet/standard/commandline/migration-guide-2.0.0-beta5"
+      ]
+    }
+  ]
+}

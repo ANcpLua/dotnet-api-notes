@@ -1,0 +1,380 @@
+#!/usr/bin/env python3
+"""Regenerate the API notes of every package in watch.json.
+
+For each package: the newest listed stable version's API (sourceapi.md), one section per version with
+what changed (CHANGES.md), and what the Microsoft Learn pages say next to that
+(microsoftlearnmcpdocumentation.md). RefTrace reads the packages; this script only arranges its output.
+Standard library only. Run it from anywhere: python3 scripts/update.py
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shlex
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from datetime import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+LEARN_MCP = "https://learn.microsoft.com/api/mcp"
+IDENTIFIER = re.compile(r"\.?[A-Za-z_][A-Za-z0-9_]*")
+VERSION = re.compile(r"(?<![\w.])\d+\.\d+\.\d+(?:-[A-Za-z][A-Za-z0-9]*(?:\.[A-Za-z0-9]+)*)?(?![\w]|\.\d)")
+SECTION = re.compile(r"^## (\S+) \(", re.MULTILINE)
+
+
+class UpdateError(RuntimeError):
+    pass
+
+
+# ---- RefTrace -------------------------------------------------------------------------------------
+
+def ref_command() -> list[str]:
+    """The pinned RefTrace of this repository, or the command in REF (for a build that isn't released)."""
+    return shlex.split(os.environ.get("REF", "dotnet tool run ref --"))
+
+
+def ref(*arguments: str) -> str:
+    result = subprocess.run([*ref_command(), *arguments], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+    if result.returncode != 0:
+        raise UpdateError(f"ref {' '.join(arguments)} failed ({result.returncode}): {(result.stderr or result.stdout).strip()}")
+    return result.stdout
+
+
+def ref_json(*arguments: str) -> dict:
+    result = subprocess.run([*ref_command(), *arguments, "--json"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
+    try:
+        report = json.loads(result.stdout)
+    except json.JSONDecodeError as error:
+        raise UpdateError(f"ref {' '.join(arguments)} printed no JSON: {result.stderr.strip()}") from error
+    if report.get("kind") == "error":
+        raise UpdateError(f"ref {' '.join(arguments)}: {report['data']['code']}: {report['data']['message']}")
+    return report["data"]
+
+
+def package_arguments(entry: dict) -> list[str]:
+    arguments = []
+    if entry.get("source"):
+        arguments += ["--source", entry["source"]]
+    if entry.get("prerelease"):
+        arguments.append("--prerelease")
+    return arguments
+
+
+# ---- Names ----------------------------------------------------------------------------------------
+
+def simple_name(metadata_name: str) -> str:
+    """System.CommandLine.Option`1 -> Option; Outer+Inner`2 -> Inner."""
+    return metadata_name.rsplit(".", 1)[-1].rsplit("+", 1)[-1].split("`", 1)[0]
+
+
+def api_names(api: dict) -> dict[str, set[str]]:
+    """The type and member names a reader would write in code."""
+    types: set[str] = set()
+    members: set[str] = set()
+    namespaces: set[str] = set()
+    for assembly in api["assemblies"]:
+        for declared in assembly["types"]:
+            types.add(simple_name(declared["name"]))
+            namespaces.update(declared["name"].split("+", 1)[0].split(".")[:-1])
+            for member in declared["members"]:
+                name = member["name"]
+                if name not in (".ctor", ".cctor", "value__") and not name.startswith("op_"):
+                    members.add(name)
+    return {"types": types, "members": members, "namespaces": namespaces}
+
+
+def record_names(last_seen: dict, names: dict[str, set[str]], version: str) -> None:
+    """last_seen maps each name to the newest tracked version that still has it."""
+    for kind in ("types", "members"):
+        table = last_seen.setdefault(kind, {})
+        for name in names[kind]:
+            table[name] = version
+
+
+def retired_names(last_seen: dict, current: str, ambiguous: set[str]) -> dict[str, dict[str, str]]:
+    """Names an older tracked version had and the current one lacks, without the ambiguous ones."""
+    return {kind: {name: version for name, version in sorted(last_seen.get(kind, {}).items())
+                   if version != current and name not in ambiguous}
+            for kind in ("types", "members")}
+
+
+def ambiguous_names(current: dict[str, set[str]], base: dict[str, set[str]]) -> set[str]:
+    """Names a sample may use without meaning the retired API: any type, member or namespace part of
+    the .NET base library (`Count`, `WriteLine`, `Console`), and the namespace parts of the package."""
+    return base["types"] | base["members"] | base["namespaces"] | current["namespaces"]
+
+
+_base_names: dict[str, set[str]] | None = None
+
+
+def base_library_names() -> dict[str, set[str]]:
+    global _base_names
+    if _base_names is None:
+        _base_names = api_names(ref_json("api", "Microsoft.NETCore.App.Ref"))
+    return _base_names
+
+
+# ---- CHANGES.md -----------------------------------------------------------------------------------
+
+def changes_header(package: str) -> str:
+    return (f"# {package}: API changes by version\n\n"
+            "Newest first. Each section compares a version with the one tracked before it, by the declared\n"
+            "public and protected API of the framework folder named in the section. A version that changes\n"
+            "nothing there says so. To learn what is new since your training data, read the sections published\n"
+            "after your training cutoff. Generated by `scripts/update.py`; don't edit by hand.\n")
+
+
+def demote(markdown: str) -> list[str]:
+    """Drop the document title and move every heading one level down, leaving code blocks alone."""
+    lines, fenced = [], False
+    for line in markdown.rstrip("\n").split("\n")[1:]:
+        if line.startswith("```"):
+            fenced = not fenced
+        lines.append("#" + line if not fenced and line.startswith("#") else line)
+    return lines
+
+
+def change_section(package: str, version: str, published: str | None, previous: str, comparison: str) -> str:
+    title = f"## {version} ({'published ' + published[:10] if published else 'publish date not recorded'}), since {previous}"
+    return "\n".join([title, *demote(comparison)]).rstrip("\n") + "\n"
+
+
+def first_section(version: str, published: str | None) -> str:
+    return (f"## {version} ({'published ' + published[:10] if published else 'publish date not recorded'})\n\n"
+            "First tracked version; nothing older to compare with.\n")
+
+
+def split_sections(text: str) -> list[str]:
+    starts = [match.start() for match in SECTION.finditer(text)]
+    return [text[start:end].rstrip("\n") + "\n" for start, end in zip(starts, starts[1:] + [len(text)])]
+
+
+def tracked_versions(text: str) -> list[str]:
+    return SECTION.findall(text)
+
+
+# ---- Microsoft Learn ------------------------------------------------------------------------------
+
+def http(url: str, *, data: bytes | None = None, headers: dict[str, str]) -> str:
+    request = urllib.request.Request(url, data=data, headers={"User-Agent": "dotnet-api-notes", **headers})
+    for attempt in range(3):
+        try:
+            with urllib.request.urlopen(request, timeout=60) as response:
+                return response.read().decode("utf-8")
+        except (urllib.error.URLError, TimeoutError) as error:
+            status = getattr(error, "code", None)
+            if attempt == 2 or (status is not None and status not in (429, 500, 502, 503, 504)):
+                raise UpdateError(f"{url}: {error}") from error
+            time.sleep(2 * (attempt + 1))
+    raise AssertionError("unreachable")
+
+
+def learn_text(url: str) -> str:
+    """The page as the Microsoft Learn MCP server hands it to an agent (tool microsoft_docs_fetch)."""
+    call = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+            "params": {"name": "microsoft_docs_fetch", "arguments": {"url": url}}}
+    answer = http(LEARN_MCP, data=json.dumps(call).encode(),
+                  headers={"Content-Type": "application/json", "Accept": "application/json, text/event-stream"})
+    payloads = [line[5:].strip() for line in answer.splitlines() if line.startswith("data:")] or [answer]
+    for payload in payloads:
+        try:
+            message = json.loads(payload)
+        except json.JSONDecodeError:
+            continue
+        result = message.get("result")
+        if result and not result.get("isError"):
+            return "\n".join(part.get("text", "") for part in result["content"] if part.get("type") == "text").replace("\r\n", "\n")
+        if message.get("error") or result:
+            raise UpdateError(f"Microsoft Learn MCP refused {url}: {payload[:300]}")
+    raise UpdateError(f"Microsoft Learn MCP gave no result for {url}")
+
+
+def learn_metadata(url: str) -> dict[str, str]:
+    """Front matter of the page's Markdown form: title, updated_at, ms.date, git_commit_id, ..."""
+    text = http(url, headers={"Accept": "text/markdown"})
+    if not text.startswith("---\n"):
+        raise UpdateError(f"{url} returned no Markdown front matter")
+    metadata = {}
+    for line in text[4:].split("\n---\n", 1)[0].splitlines():
+        key, separator, value = line.partition(":")
+        if separator and key and not key.startswith((" ", "-")):
+            metadata[key.strip()] = value.strip().strip("'\"")
+    return metadata
+
+
+def code_identifiers(markdown: str) -> set[str]:
+    """Identifiers in fenced code and inline code. A leading dot marks a member access."""
+    found: set[str] = set()
+    for block in re.findall(r"```.*?```", markdown, flags=re.DOTALL):
+        found.update(IDENTIFIER.findall(block))
+    for span in re.findall(r"`([^`\n]+)`", re.sub(r"```.*?```", "", markdown, flags=re.DOTALL)):
+        found.update(IDENTIFIER.findall(span))
+    return found
+
+
+def page_facts(markdown: str, current: dict[str, set[str]], retired: dict[str, dict[str, str]]) -> dict:
+    identifiers = code_identifiers(markdown)
+    plain = {identifier.lstrip(".") for identifier in identifiers}
+    accessed = {identifier[1:] for identifier in identifiers if identifier.startswith(".")}
+    return {
+        # A type name can stand anywhere; a member name counts only where it is accessed with a dot.
+        "types": sorted(plain & current["types"]),
+        "members": sorted(accessed & current["members"]),
+        "retired": dict(sorted({**{name: version for name, version in retired["types"].items() if name in plain},
+                                **{name: version for name, version in retired["members"].items()
+                                   if name in accessed and name not in current["types"]}}.items())),
+        "versions": sorted(set(VERSION.findall(markdown))),
+    }
+
+
+def days_between(earlier: str, later: str) -> int:
+    def parse(value: str) -> datetime:
+        return datetime.fromisoformat(value[:19])
+    return (parse(later) - parse(earlier)).days
+
+
+def learn_document(package: str, version: str, published: str | None, pages: list[dict]) -> str:
+    def code_list(names) -> str:
+        return ", ".join(f"`{name}`" for name in names) if names else "none"
+
+    lines = [
+        f"# {package}: what Microsoft Learn says",
+        "",
+        f"Compared with {package} {version}" + (f", published {published[:10]}" if published else "") + ".",
+        "The page text comes from the Microsoft Learn MCP server (`microsoft_docs_fetch`), which is what an agent",
+        "gets when it asks Learn. The names are matched mechanically in each page's code samples and inline",
+        "code against the package's public API in [sourceapi.md](sourceapi.md): a retired name is one an older",
+        "tracked version had and this version doesn't. A retired name that the .NET base library (package",
+        "Microsoft.NETCore.App.Ref) also has, or that is part of a namespace, is left out: a sample may mean that.",
+        "Check the usage before you rely on a match.",
+        "Generated by `scripts/update.py`; don't edit by hand.",
+        "",
+        "| Page | Last updated | Relative to this version | Retired names in its code |",
+        "| --- | --- | --- | --- |",
+    ]
+    for page in pages:
+        lines.append(f"| [{page['title']}]({page['url']}) | {page['updated'][:10] or 'not recorded'} | {page['age']} | {len(page['retired'])} |")
+    for page in pages:
+        lines += ["", f"## {page['title']}", "", f"- Page: {page['url']}",
+                  f"- Last updated: {page['updated'][:10] or 'not recorded'}"
+                  + (f"; `ms.date` {page['ms_date'][:10]}" if page["ms_date"] else "")
+                  + (f"; source commit [{page['commit'][:10]}]({page['commit_url']})" if page["commit"] else ""),
+                  f"- Relative to this version: {page['age']}",
+                  f"- Version numbers in the text: {code_list(page['versions'])}",
+                  "- Names in its code that this version no longer has: "
+                  + (", ".join(f"`{name}` (last in {last})" for name, last in page["retired"].items()) or "none"),
+                  f"- Package types in its code ({len(page['types'])}): {code_list(page['types'])}",
+                  f"- Package members in its code ({len(page['members'])}): {code_list(page['members'])}"]
+    return "\n".join(lines) + "\n"
+
+
+def read_learn_page(url: str, published: str | None, current: dict[str, set[str]], retired: dict) -> dict:
+    metadata = learn_metadata(url)
+    facts = page_facts(learn_text(url), current, retired)
+    updated = metadata.get("updated_at", "")
+    if updated and published:
+        days = days_between(updated, published)
+        age = (f"updated {days} days before it was published" if days > 0
+               else f"updated {-days} days after it was published" if days < 0 else "updated the day it was published")
+    else:
+        age = "not known"
+    title = metadata.get("title", url).removesuffix(" | Microsoft Learn").removesuffix(" - .NET")
+    return {"url": url, "title": title, "updated": updated, "ms_date": metadata.get("ms.date", ""),
+            "commit": metadata.get("git_commit_id", ""), "commit_url": metadata.get("gitcommit", ""), "age": age, **facts}
+
+
+# ---- One package ----------------------------------------------------------------------------------
+
+def update_package(entry: dict, *, rebuild: bool) -> list[str]:
+    """Returns one line per thing that changed, for the pull request."""
+    package = entry["id"]
+    folder = ROOT / "packages" / package
+    folder.mkdir(parents=True, exist_ok=True)
+    changes_path, names_path, api_path = folder / "CHANGES.md", folder / "names.json", folder / "sourceapi.md"
+    extra = package_arguments(entry)
+
+    newest = ref_json("api", package, *extra)
+    version, published = newest["package"]["version"], newest["package"].get("published")
+    existing = "" if rebuild or not changes_path.exists() else changes_path.read_text(encoding="utf-8")
+    tracked = tracked_versions(existing)
+    last_seen = {} if rebuild or not names_path.exists() else json.loads(names_path.read_text(encoding="utf-8"))
+    summary: list[str] = []
+
+    if not tracked:
+        # First run: walk the history in watch.json so retired names and older sections exist from the start.
+        chain = [*entry.get("history", []), version]
+        sections, previous = [], None
+        for step in chain:
+            api = newest if step == version else ref_json("api", package, step, *extra)
+            record_names(last_seen, api_names(api), step)
+            sections.append(first_section(step, api["package"].get("published")) if previous is None
+                            else change_section(package, step, api["package"].get("published"), previous,
+                                                ref("api", package, step, "--since", previous, *extra)))
+            previous = step
+        sections.reverse()
+        summary.append(f"{package}: tracked from {chain[0]} to {version}")
+    elif tracked[0] != version:
+        record_names(last_seen, api_names(newest), version)
+        sections = [change_section(package, version, published, tracked[0],
+                                   ref("api", package, version, "--since", tracked[0], *extra)), *split_sections(existing)]
+        summary.append(f"{package} {version} (was {tracked[0]})")
+    else:
+        sections = split_sections(existing)
+
+    write(changes_path, changes_header(package) + "\n" + "\n".join(sections))
+    write(names_path, json.dumps({kind: dict(sorted(last_seen.get(kind, {}).items())) for kind in ("types", "members")},
+                                 indent=2) + "\n")
+    write(api_path, ref("api", package, version, *extra))
+
+    current = api_names(newest)
+    retired = retired_names(last_seen, version, ambiguous_names(current, base_library_names()))
+    pages = [read_learn_page(url, published, current, retired) for url in entry.get("learn", [])]
+    learn_path = folder / "microsoftlearnmcpdocumentation.md"
+    before = learn_path.read_text(encoding="utf-8") if learn_path.exists() else None
+    after = learn_document(package, version, published, pages)
+    write(learn_path, after)
+    if before is not None and before != after and not summary:
+        summary.append(f"{package}: Microsoft Learn pages changed")
+    return summary
+
+
+def write(path: Path, text: str) -> None:
+    path.write_text(text, encoding="utf-8", newline="\n")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
+    parser.add_argument("--package", help="Only this package ID from watch.json.")
+    parser.add_argument("--rebuild", action="store_true", help="Forget CHANGES.md and names.json and rebuild them from the history in watch.json.")
+    parser.add_argument("--summary", type=Path, help="Write the pull request title (first line) and body to this file.")
+    arguments = parser.parse_args()
+
+    watch = json.loads((ROOT / "watch.json").read_text(encoding="utf-8"))
+    entries = [entry for entry in watch["packages"] if arguments.package in (None, entry["id"])]
+    if not entries:
+        print(f"watch.json has no package '{arguments.package}'.", file=sys.stderr)
+        return 2
+    summary: list[str] = []
+    try:
+        for entry in entries:
+            summary += update_package(entry, rebuild=arguments.rebuild)
+    except UpdateError as error:
+        print(f"error: {error}", file=sys.stderr)
+        return 1
+    for line in summary:
+        print(line)
+    if arguments.summary:
+        title = summary[0] if len(summary) == 1 else f"API notes: {len(summary)} updates" if summary else "API notes: regenerated"
+        write(arguments.summary, "\n".join([title, "", *(f"- {line}" for line in summary),
+                                            "", "Generated by `scripts/update.py` with the RefTrace version pinned in `dotnet-tools.json`."]) + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,27 @@
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Test the script
+        run: python3 -m unittest discover -s scripts -v
+      - name: Every watched package has its notes
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, sys
+          missing = [str(path) for entry in json.load(open("watch.json"))["packages"]
+                     for path in (pathlib.Path("packages", entry["id"], name)
+                                  for name in ("sourceapi.md", "CHANGES.md", "microsoftlearnmcpdocumentation.md", "names.json"))
+                     if not path.is_file()]
+          sys.exit("Missing: " + ", ".join(missing) if missing else 0)
+          PY
