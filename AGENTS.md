@@ -11,7 +11,9 @@
   second run right after must change nothing.
 - After raising the RefTrace pin, run `python3 scripts/update.py --rebuild`: a new RefTrace can print a
   declaration differently, and every section should come from one version of the tool.
-- The daily workflow opens its pull request from `notes/update` with the workflow's own token. GitHub
-  starts no other workflow for such a pull request, so the update job runs the tests itself before it
-  pushes.
+- The daily workflow opens its pull request from `notes/update` with the workflow's own token and
+  merges it in the same job. GitHub starts no other workflow for such a pull request, so the update job
+  runs the tests itself before it pushes. A run started on another branch (`gh workflow run update.yml
+  --ref <branch>`) opens and merges its pull request into that branch, which is how to try a change to
+  the workflow without touching `main`.
 - The repository is public. Write an outside issue in a commit message as `owner/repo 123`, without `#`.

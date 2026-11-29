@@ -27,9 +27,13 @@ jobs:
         run: dotnet tool restore
       - name: Regenerate the notes
         run: python3 scripts/update.py --summary "$RUNNER_TEMP/summary.md"
-      - name: Open or update the pull request
+      # The notes are generated from the package, so the pull request is the record of what changed, not a
+      # gate: the job merges it. Agents read main, and an open pull request would leave them on the old version.
+      # The pull request goes into the branch the run started on, which is main for the daily run.
+      - name: Open the pull request and merge it
         env:
           GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.ref_name }}
         run: |
           set -euo pipefail
           if [ -z "$(git status --porcelain -- packages)" ]; then
@@ -44,8 +48,10 @@ jobs:
           git add packages
           git commit -m "$title"
           git push --force origin notes/update
-          if [ "$(gh pr list --head notes/update --state open --json number --jq length)" = "0" ]; then
-            gh pr create --base main --head notes/update --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          if [ "$(gh pr list --head notes/update --base "$BASE" --state open --json number --jq length)" = "0" ]; then
+            gh pr create --base "$BASE" --head notes/update --title "$title" --body-file "$RUNNER_TEMP/body.md"
           else
             gh pr edit notes/update --title "$title" --body-file "$RUNNER_TEMP/body.md"
           fi
+          gh pr merge notes/update --squash --delete-branch
+          echo "Merged into $BASE: $title" >> "$GITHUB_STEP_SUMMARY"

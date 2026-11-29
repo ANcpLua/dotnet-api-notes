@@ -26,7 +26,9 @@ training cutoff.
 
 `.github/workflows/update.yml` runs every day. It asks nuget.org for the newest listed stable version of
 each package in [`watch.json`](watch.json) and reads the Learn pages again. When a file changes, it opens
-or updates one pull request from the branch `notes/update`. Merging that pull request is the review.
+a pull request from the branch `notes/update` and merges it right away, so `main` always holds the newest
+version. The pull request is the record of what changed and when; GitHub notifies the repository's
+watchers of it. Nothing waits for a person, because the notes are generated from the package.
 
 GitHub pauses scheduled workflows in a repository without activity for 60 days; a merged pull request
 counts as activity. `gh workflow run update.yml` starts a run by hand.
