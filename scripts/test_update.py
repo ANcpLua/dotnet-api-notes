@@ -101,5 +101,21 @@ class Learn(unittest.TestCase):
         self.assertEqual(340, update.days_between("2025-12-04T22:24:00.0000000Z", "2026-11-10T13:09:04Z"))
 
 
+class LostNames(unittest.TestCase):
+    def test_a_rebuild_may_add_names_but_not_lose_them(self):
+        import json, tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            before, after = Path(directory, "before"), Path(directory, "after")
+            for root, names in ((before, {"types": {"Kept": "1.0", "Gone": "1.0"}, "members": {"Run": "1.0"}}),
+                                (after, {"types": {"Kept": "2.0", "Added": "2.0"}, "members": {"Run": "2.0"}})):
+                (root / "P").mkdir(parents=True)
+                (root / "P" / "names.json").write_text(json.dumps(names))
+            (before / "Q").mkdir()
+            (before / "Q" / "names.json").write_text(json.dumps({"types": {"T": "1.0"}, "members": {}}))
+            self.assertEqual(["P: type Gone", "Q: type T"], update.lost_names(before, after))
+            self.assertEqual([], update.lost_names(after, after))
+
+
 if __name__ == "__main__":
     unittest.main()

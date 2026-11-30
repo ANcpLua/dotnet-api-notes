@@ -373,12 +373,36 @@ def write(path: Path, text: str) -> None:
     path.write_text(text, encoding="utf-8", newline="\n")
 
 
+def lost_names(before: Path, after: Path) -> list[str]:
+    """The type and member names in before/<package>/names.json that after/<package>/names.json lacks.
+
+    A rebuild with a newer RefTrace reads the same package versions, so it may word a declaration
+    differently but should not lose a name; a lost name means that RefTrace read less of a package."""
+    lost = []
+    for old in sorted(before.glob("*/names.json")):
+        new = after / old.parent.name / "names.json"
+        previous = json.loads(old.read_text(encoding="utf-8"))
+        current = json.loads(new.read_text(encoding="utf-8")) if new.exists() else {}
+        for kind in ("types", "members"):
+            lost += [f"{old.parent.name}: {kind[:-1]} {name}"
+                     for name in sorted(set(previous.get(kind, {})) - set(current.get(kind, {})))]
+    return lost
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     parser.add_argument("--package", help="Only this package ID from watch.json.")
     parser.add_argument("--rebuild", action="store_true", help="Forget CHANGES.md and names.json and rebuild them from the history in watch.json.")
     parser.add_argument("--summary", type=Path, help="Write the pull request title (first line) and body to this file.")
+    parser.add_argument("--lost-names", type=Path, metavar="DIR",
+                        help="Only compare: list the names that DIR (an earlier copy of packages/) has and packages/ lacks; exit 1 if any.")
     arguments = parser.parse_args()
+
+    if arguments.lost_names:
+        lost = lost_names(arguments.lost_names, ROOT / "packages")
+        for line in lost:
+            print(f"lost {line}")
+        return 1 if lost else 0
 
     watch = json.loads((ROOT / "watch.json").read_text(encoding="utf-8"))
     entries = [entry for entry in watch["packages"] if arguments.package in (None, entry["id"])]

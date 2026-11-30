@@ -36,16 +36,35 @@ jobs:
           echo "after=$after" >> "$GITHUB_OUTPUT"
       - name: Restore RefTrace
         run: dotnet tool restore
-      # Every section must come from one RefTrace version, so a raised pin rebuilds them all.
+      # Every section must come from one RefTrace version, so a raised pin rebuilds them all. The script's
+      # tests don't check what RefTrace prints, so a rebuild that fails or loses a type or member name turns
+      # the release down: the run keeps the previous pin, updates the notes with it as on any other day, and
+      # fails at the end. Agents keep reading notes from the RefTrace that passed.
       - name: Regenerate the notes
+        id: notes
         env:
           BEFORE: ${{ steps.pin.outputs.before }}
           AFTER: ${{ steps.pin.outputs.after }}
         run: |
           set -euo pipefail
-          rebuild=()
-          if [ "$BEFORE" != "$AFTER" ]; then rebuild=(--rebuild); fi
-          python3 scripts/update.py "${rebuild[@]}" --summary "$RUNNER_TEMP/summary.md"
+          pin=$BEFORE
+          if [ "$BEFORE" != "$AFTER" ]; then
+            cp -R packages "$RUNNER_TEMP/packages-before"
+            if python3 scripts/update.py --rebuild --summary "$RUNNER_TEMP/summary.md" \
+               && python3 scripts/update.py --lost-names "$RUNNER_TEMP/packages-before"; then
+              pin=$AFTER
+            else
+              echo "::error::RefTrace $AFTER failed the rebuild or lost names; the notes stay on RefTrace $BEFORE."
+              echo "rejected=$AFTER" >> "$GITHUB_OUTPUT"
+              git restore --source=HEAD --worktree -- packages dotnet-tools.json
+              git clean -fdq -- packages
+              dotnet tool restore
+            fi
+          fi
+          if [ "$pin" = "$BEFORE" ]; then
+            python3 scripts/update.py --summary "$RUNNER_TEMP/summary.md"
+          fi
+          echo "pin=$pin" >> "$GITHUB_OUTPUT"
       # The notes are generated from the package, so the pull request is the record of what changed, not a
       # gate: the job merges it. Agents read main, and an open pull request would leave them on the old version.
       # The pull request goes into the branch the run started on, which is main for the daily run.
@@ -54,15 +73,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BASE: ${{ github.ref_name }}
           BEFORE: ${{ steps.pin.outputs.before }}
-          AFTER: ${{ steps.pin.outputs.after }}
+          PIN: ${{ steps.notes.outputs.pin }}
         run: |
           set -euo pipefail
           if [ -z "$(git status --porcelain -- packages dotnet-tools.json)" ]; then
             echo "The notes are current."
             exit 0
           fi
-          if [ "$BEFORE" != "$AFTER" ]; then
-            title="RefTrace $AFTER (was $BEFORE): API notes rebuilt"
+          if [ "$PIN" != "$BEFORE" ]; then
+            title="RefTrace $PIN (was $BEFORE): API notes rebuilt"
           else
             title=$(head -n 1 "$RUNNER_TEMP/summary.md")
           fi
@@ -80,3 +99,11 @@ jobs:
           fi
           gh pr merge notes/update --squash --delete-branch
           echo "Merged into $BASE: $title" >> "$GITHUB_STEP_SUMMARY"
+      - name: Report a RefTrace release that was turned down
+        if: steps.notes.outputs.rejected != ''
+        env:
+          REJECTED: ${{ steps.notes.outputs.rejected }}
+          BEFORE: ${{ steps.pin.outputs.before }}
+        run: |
+          echo "RefTrace $REJECTED was turned down (see Regenerate the notes); the notes were updated with RefTrace $BEFORE." >> "$GITHUB_STEP_SUMMARY"
+          exit 1
