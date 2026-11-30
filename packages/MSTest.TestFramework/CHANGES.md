@@ -41,7 +41,7 @@ The declared public API of the two versions is the same in these framework folde
 
 - Before: MSTest.TestFramework 4.3.0, published 2026-07-08T20:07:26Z, framework folder net9.0 (of net9.0, net8.0, netstandard2.0, net462, uap10.0), SHA-256 01da1f2fe5f4b45ba3273dfdce4882313c79463f1de192863567e21fc2240d2e
 - After: MSTest.TestFramework 4.4.1, published 2026-09-16T14:22:22Z, framework folder net9.0 (of net9.0, net8.0, netstandard2.0, net462, uap10.0), SHA-256 7f90ade7003eab8e7806ae4a9c76e12e2c1623e287940c8197b2baf6fe2ea275
-- Types: 11 added, 0 removed, 6 changed
+- Types: 11 added, 0 removed, 7 changed
 - A changed signature appears as one removed and one added member.
 
 ### Added types
@@ -136,7 +136,7 @@ The declared public API of the two versions is the same in these framework folde
 #### Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterProviderAttribute\`1
 
 ```diff
-+ sealed class Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterProviderAttribute`1<TFilter> : System.Attribute, Microsoft.VisualStudio.TestTools.UnitTesting.ITestFilterProviderAttribute where TFilter : Microsoft.VisualStudio.TestTools.UnitTesting.ITestFilter, new()
++ [experimental MSTESTEXP] sealed class Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterProviderAttribute`1<TFilter> : System.Attribute, Microsoft.VisualStudio.TestTools.UnitTesting.ITestFilterProviderAttribute where TFilter : Microsoft.VisualStudio.TestTools.UnitTesting.ITestFilter, new()
 + public System.Void .ctor()
 ```
 
@@ -380,15 +380,22 @@ The declared public API of the two versions is the same in these framework folde
 #### Microsoft.VisualStudio.TestTools.UnitTesting.RetryResult
 
 ```diff
-  sealed class Microsoft.VisualStudio.TestTools.UnitTesting.RetryResult
+  [experimental MSTESTEXP] sealed class Microsoft.VisualStudio.TestTools.UnitTesting.RetryResult
 + public System.Collections.Generic.IReadOnlyList`1<Microsoft.VisualStudio.TestTools.UnitTesting.TestResult[]> AllResults { get:public; }
+```
+
+#### Microsoft.VisualStudio.TestTools.UnitTesting.TestContext
+
+```diff
+  abstract class Microsoft.VisualStudio.TestTools.UnitTesting.TestContext
++ public virtual System.String TestTempDirectory { get:public; }
 ```
 
 #### Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterProviderAttribute
 
 ```diff
-- sealed class Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterProviderAttribute : System.Attribute
-+ sealed class Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterProviderAttribute : System.Attribute, Microsoft.VisualStudio.TestTools.UnitTesting.ITestFilterProviderAttribute
+- [experimental MSTESTEXP] sealed class Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterProviderAttribute : System.Attribute
++ [experimental MSTESTEXP] sealed class Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterProviderAttribute : System.Attribute, Microsoft.VisualStudio.TestTools.UnitTesting.ITestFilterProviderAttribute
 ```
 
 ## 4.3.0 (published 2026-07-08)
