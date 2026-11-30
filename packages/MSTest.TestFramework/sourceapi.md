@@ -4,91 +4,6 @@
 - Source: https://api.nuget.org/v3-flatcontainer/mstest.testframework/4.5.3/mstest.testframework.4.5.3.nupkg
 - Declared public and protected API, read from the assemblies' metadata. Types and members are in ordinal order.
 
-## buildTransitive/net9.0/MSTest.TestFramework.Extensions.dll
-
-Assembly MSTest.TestFramework.Extensions, Version=4.5.3.0, informational version 4.5.3+0b1d8b5f7b2186835e2cf26292f3478f7cca087e; 6 types. Referenced through buildTransitive/net9.0/MSTest.TestFramework.targets; a condition there can select another copy.
-
-### Microsoft.VisualStudio.TestTools.UnitTesting.DeploymentItemAttribute
-
-```text
-sealed class Microsoft.VisualStudio.TestTools.UnitTesting.DeploymentItemAttribute : System.Attribute
-public System.Void .ctor(System.String path)
-public System.Void .ctor(System.String path, System.String outputDirectory)
-public System.String OutputDirectory { get:public; }
-public System.String Path { get:public; }
-```
-
-### Microsoft.VisualStudio.TestTools.UnitTesting.ITestRunInfo
-
-```text
-[experimental MSTESTEXP] interface Microsoft.VisualStudio.TestTools.UnitTesting.ITestRunInfo
-[experimental MSTESTEXP] public abstract System.Collections.Generic.IReadOnlyCollection`1<Microsoft.VisualStudio.TestTools.UnitTesting.PlannedTest> PlannedTests { get:public; }
-```
-
-### Microsoft.VisualStudio.TestTools.UnitTesting.MessageLevel
-
-```text
-enum Microsoft.VisualStudio.TestTools.UnitTesting.MessageLevel
-public System.Int32 value__
-public static const Microsoft.VisualStudio.TestTools.UnitTesting.MessageLevel Error = 2
-public static const Microsoft.VisualStudio.TestTools.UnitTesting.MessageLevel Informational = 0
-public static const Microsoft.VisualStudio.TestTools.UnitTesting.MessageLevel Warning = 1
-```
-
-### Microsoft.VisualStudio.TestTools.UnitTesting.PlannedTest
-
-```text
-[experimental MSTESTEXP] sealed class Microsoft.VisualStudio.TestTools.UnitTesting.PlannedTest
-[experimental MSTESTEXP] public System.Void .ctor(System.String fullyQualifiedTestClassName, System.String testName, System.String testDisplayName, System.String assemblyPath, System.String managedTypeName, System.String managedMethodName, System.String declaringFilePath, System.Nullable`1<System.Int32> declaringLineNumber, System.Collections.Generic.IReadOnlyCollection`1<System.String> testCategories, System.Collections.Generic.IReadOnlyCollection`1<System.Collections.Generic.KeyValuePair`2<System.String, System.String>> testProperties)
-[experimental MSTESTEXP] public System.Collections.Generic.IReadOnlyCollection`1<System.Collections.Generic.KeyValuePair`2<System.String, System.String>> TestProperties { get:public; }
-[experimental MSTESTEXP] public System.Collections.Generic.IReadOnlyCollection`1<System.String> TestCategories { get:public; }
-[experimental MSTESTEXP] public System.Nullable`1<System.Int32> DeclaringLineNumber { get:public; }
-[experimental MSTESTEXP] public System.String AssemblyPath { get:public; }
-[experimental MSTESTEXP] public System.String DeclaringFilePath { get:public; }
-[experimental MSTESTEXP] public System.String FullyQualifiedTestClassName { get:public; }
-[experimental MSTESTEXP] public System.String ManagedMethodName { get:public; }
-[experimental MSTESTEXP] public System.String ManagedTypeName { get:public; }
-[experimental MSTESTEXP] public System.String TestDisplayName { get:public; }
-[experimental MSTESTEXP] public System.String TestName { get:public; }
-```
-
-### Microsoft.VisualStudio.TestTools.UnitTesting.TestContext
-
-```text
-abstract class Microsoft.VisualStudio.TestTools.UnitTesting.TestContext
-protected System.Void .ctor()
-public abstract System.Void AddResultFile(System.String fileName)
-public abstract System.Void DisplayMessage(Microsoft.VisualStudio.TestTools.UnitTesting.MessageLevel messageLevel, System.String message)
-public abstract System.Void Write(System.String format, System.Object[] args)
-public abstract System.Void Write(System.String message)
-public abstract System.Void WriteLine(System.String format, System.Object[] args)
-public abstract System.Void WriteLine(System.String message)
-public System.Exception TestException { get:public; set:protected; }
-public System.Int32 TestRunCount { get:public; }
-public System.Object[] TestData { get:public; set:protected; }
-public System.String TestDisplayName { get:public; set:protected; }
-public System.Threading.CancellationToken CancellationToken { get:public; }
-public abstract System.Collections.Generic.IDictionary`2<System.String, System.Object> Properties { get:public; }
-[experimental MSTESTEXP] public static Microsoft.VisualStudio.TestTools.UnitTesting.TestContext Current { get:public; }
-public virtual Microsoft.VisualStudio.TestTools.UnitTesting.UnitTestOutcome CurrentTestOutcome { get:public; }
-public virtual System.String DeploymentDirectory { get:public; }
-public virtual System.String FullyQualifiedTestClassName { get:public; }
-public virtual System.String ResultsDirectory { get:public; }
-public virtual System.String TestName { get:public; }
-public virtual System.String TestResultsDirectory { get:public; }
-public virtual System.String TestRunDirectory { get:public; }
-public virtual System.String TestRunResultsDirectory { get:public; }
-public virtual System.String TestTempDirectory { get:public; }
-public virtual System.Threading.CancellationTokenSource CancellationTokenSource { get:public; set:protected-internal; }
-```
-
-### Microsoft.VisualStudio.TestTools.UnitTesting.TestRun
-
-```text
-[experimental MSTESTEXP] static class Microsoft.VisualStudio.TestTools.UnitTesting.TestRun
-[experimental MSTESTEXP] public static Microsoft.VisualStudio.TestTools.UnitTesting.ITestRunInfo Current { get:public; }
-```
-
 ## lib/net9.0/MSTest.TestFramework.dll
 
 Assembly MSTest.TestFramework, Version=4.5.3.0, informational version 4.5.3+0b1d8b5f7b2186835e2cf26292f3478f7cca087e; 110 types.
@@ -129,11 +44,11 @@ public System.Void .ctor()
 
 ```text
 sealed class Microsoft.VisualStudio.TestTools.UnitTesting.Assert
-[obsolete error: Assert.Equals should not be used for Assertions. Please use Assert.AreEqual & overloads instead.] public static System.Boolean Equals(System.Object objA, System.Object objB)
-[obsolete error: Assert.ReferenceEquals should not be used for Assertions. Please use Assert.AreSame & overloads instead.] public static System.Boolean ReferenceEquals(System.Object objA, System.Object objB)
-[experimental MSTESTEXP] public static System.IDisposable AddValueFormatter(System.Func`2<System.Func`2<System.Object, System.String>, System.Func`2<System.Object, System.String>> factory)
-[experimental MSTESTEXP] public static System.IDisposable AddValueFormatter<T>(System.Func`2<T, System.String> formatter)
-[experimental MSTESTEXP] public static System.IDisposable Scope()
+public static System.Boolean Equals(System.Object objA, System.Object objB)
+public static System.Boolean ReferenceEquals(System.Object objA, System.Object objB)
+public static System.IDisposable AddValueFormatter(System.Func`2<System.Func`2<System.Object, System.String>, System.Func`2<System.Object, System.String>> factory)
+public static System.IDisposable AddValueFormatter<T>(System.Func`2<T, System.String> formatter)
+public static System.IDisposable Scope()
 public static System.Object ContainsSingle(System.Collections.IEnumerable collection, System.String message = "", System.String collectionExpression = "")
 public static System.Object ContainsSingle(System.Func`2<System.Object, System.Boolean> predicate, System.Collections.IEnumerable collection, System.String message = "", System.String predicateExpression = "", System.String collectionExpression = "")
 public static System.Threading.Tasks.Task`1<TException> ThrowsAsync<TException>(System.Func`1<System.Threading.Tasks.Task> action, System.Func`2<System.Exception, System.String> messageBuilder, System.String actionExpression = "") where TException : System.Exception
@@ -968,7 +883,7 @@ public static System.Void That(System.Linq.Expressions.Expression`1<System.Func`
 
 ```text
 class Microsoft.VisualStudio.TestTools.UnitTesting.AssertFailedException : Microsoft.VisualStudio.TestTools.UnitTesting.UnitTestAssertException
-[obsolete: Legacy serialization support is deprecated since .NET 8] protected System.Void .ctor(System.Runtime.Serialization.SerializationInfo info, System.Runtime.Serialization.StreamingContext context)
+protected System.Void .ctor(System.Runtime.Serialization.SerializationInfo info, System.Runtime.Serialization.StreamingContext context)
 public System.Void .ctor()
 public System.Void .ctor(System.String msg)
 public System.Void .ctor(System.String msg, System.Exception ex)
@@ -980,7 +895,7 @@ public System.String ExpectedText { get:public; }
 
 ```text
 class Microsoft.VisualStudio.TestTools.UnitTesting.AssertInconclusiveException : Microsoft.VisualStudio.TestTools.UnitTesting.UnitTestAssertException
-[obsolete: Legacy serialization support is deprecated since .NET 8] protected System.Void .ctor(System.Runtime.Serialization.SerializationInfo info, System.Runtime.Serialization.StreamingContext context)
+protected System.Void .ctor(System.Runtime.Serialization.SerializationInfo info, System.Runtime.Serialization.StreamingContext context)
 public System.Void .ctor()
 public System.Void .ctor(System.String msg)
 public System.Void .ctor(System.String msg, System.Exception ex)
@@ -1017,8 +932,8 @@ public Microsoft.VisualStudio.TestTools.UnitTesting.InheritanceBehavior Inherita
 
 ```text
 sealed class Microsoft.VisualStudio.TestTools.UnitTesting.CollectionAssert
-[obsolete error: CollectionAssert.Equals should not be used for Assertions. Please use CollectionAssert.AreEqual & overloads instead.] public static System.Boolean Equals(System.Object objA, System.Object objB)
-[obsolete error: CollectionAssert.ReferenceEquals should not be used for Assertions. Please use CollectionAssert methods or Assert.AreSame & overloads instead.] public static System.Boolean ReferenceEquals(System.Object objA, System.Object objB)
+public static System.Boolean Equals(System.Object objA, System.Object objB)
+public static System.Boolean ReferenceEquals(System.Object objA, System.Object objB)
 public static System.Void AllItemsAreInstancesOfType(System.Collections.ICollection collection, System.Type expectedType)
 public static System.Void AllItemsAreInstancesOfType(System.Collections.ICollection collection, System.Type expectedType, System.String message)
 public static System.Void AllItemsAreNotNull(System.Collections.ICollection collection)
@@ -1305,9 +1220,9 @@ public abstract System.String GetDisplayName(System.Reflection.MethodInfo method
 ### Microsoft.VisualStudio.TestTools.UnitTesting.ITestDataSourceEmptyDataSourceExceptionInfo
 
 ```text
-[experimental MSTESTEXP] interface Microsoft.VisualStudio.TestTools.UnitTesting.ITestDataSourceEmptyDataSourceExceptionInfo
-[experimental MSTESTEXP] public abstract System.String GetPropertyOrMethodContainerTypeNameForEmptyDataSourceException(System.Reflection.MethodInfo testMethodInfo)
-[experimental MSTESTEXP] public abstract System.String GetPropertyOrMethodNameForEmptyDataSourceException()
+interface Microsoft.VisualStudio.TestTools.UnitTesting.ITestDataSourceEmptyDataSourceExceptionInfo
+public abstract System.String GetPropertyOrMethodContainerTypeNameForEmptyDataSourceException(System.Reflection.MethodInfo testMethodInfo)
+public abstract System.String GetPropertyOrMethodNameForEmptyDataSourceException()
 ```
 
 ### Microsoft.VisualStudio.TestTools.UnitTesting.ITestDataSourceIgnoreCapability
@@ -1320,8 +1235,8 @@ public abstract System.String IgnoreMessage { get:public; set:public; }
 ### Microsoft.VisualStudio.TestTools.UnitTesting.ITestFilter
 
 ```text
-[experimental MSTESTEXP] interface Microsoft.VisualStudio.TestTools.UnitTesting.ITestFilter
-[experimental MSTESTEXP] public abstract Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterResult Filter(Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterContext context)
+interface Microsoft.VisualStudio.TestTools.UnitTesting.ITestFilter
+public abstract Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterResult Filter(Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterContext context)
 ```
 
 ### Microsoft.VisualStudio.TestTools.UnitTesting.ITestMethod
@@ -1471,24 +1386,24 @@ public System.Int32 MillisecondsDelayBetweenRetries { get:public; set:public; }
 ```text
 abstract class Microsoft.VisualStudio.TestTools.UnitTesting.RetryBaseAttribute : System.Attribute
 protected System.Void .ctor()
-[experimental MSTESTEXP] protected-internal abstract System.Threading.Tasks.Task`1<Microsoft.VisualStudio.TestTools.UnitTesting.RetryResult> ExecuteAsync(Microsoft.VisualStudio.TestTools.UnitTesting.RetryContext retryContext)
+protected-internal abstract System.Threading.Tasks.Task`1<Microsoft.VisualStudio.TestTools.UnitTesting.RetryResult> ExecuteAsync(Microsoft.VisualStudio.TestTools.UnitTesting.RetryContext retryContext)
 ```
 
 ### Microsoft.VisualStudio.TestTools.UnitTesting.RetryContext
 
 ```text
-[experimental MSTESTEXP] readonly struct Microsoft.VisualStudio.TestTools.UnitTesting.RetryContext
-[experimental MSTESTEXP] public Microsoft.VisualStudio.TestTools.UnitTesting.TestResult[] FirstRunResults { get:public; }
-[experimental MSTESTEXP] public System.Func`1<System.Threading.Tasks.Task`1<Microsoft.VisualStudio.TestTools.UnitTesting.TestResult[]>> ExecuteTaskGetter { get:public; }
+readonly struct Microsoft.VisualStudio.TestTools.UnitTesting.RetryContext
+public Microsoft.VisualStudio.TestTools.UnitTesting.TestResult[] FirstRunResults { get:public; }
+public System.Func`1<System.Threading.Tasks.Task`1<Microsoft.VisualStudio.TestTools.UnitTesting.TestResult[]>> ExecuteTaskGetter { get:public; }
 ```
 
 ### Microsoft.VisualStudio.TestTools.UnitTesting.RetryResult
 
 ```text
-[experimental MSTESTEXP] sealed class Microsoft.VisualStudio.TestTools.UnitTesting.RetryResult
-[experimental MSTESTEXP] public System.Void .ctor()
-[experimental MSTESTEXP] public System.Void AddResult(Microsoft.VisualStudio.TestTools.UnitTesting.TestResult[] testResults)
-[experimental MSTESTEXP] public System.Collections.Generic.IReadOnlyList`1<Microsoft.VisualStudio.TestTools.UnitTesting.TestResult[]> AllResults { get:public; }
+sealed class Microsoft.VisualStudio.TestTools.UnitTesting.RetryResult
+public System.Void .ctor()
+public System.Void AddResult(Microsoft.VisualStudio.TestTools.UnitTesting.TestResult[] testResults)
+public System.Collections.Generic.IReadOnlyList`1<Microsoft.VisualStudio.TestTools.UnitTesting.TestResult[]> AllResults { get:public; }
 ```
 
 ### Microsoft.VisualStudio.TestTools.UnitTesting.STATestClassAttribute
@@ -1523,8 +1438,8 @@ public static const Microsoft.VisualStudio.TestTools.UnitTesting.SequenceOrder I
 
 ```text
 sealed class Microsoft.VisualStudio.TestTools.UnitTesting.StringAssert
-[obsolete error: StringAssert.Equals should not be used for Assertions. Please use StringAssert methods or Assert.AreEqual & overloads instead.] public static System.Boolean Equals(System.Object objA, System.Object objB)
-[obsolete error: StringAssert.ReferenceEquals should not be used for Assertions. Please use StringAssert methods or Assert.AreSame & overloads instead.] public static System.Boolean ReferenceEquals(System.Object objA, System.Object objB)
+public static System.Boolean Equals(System.Object objA, System.Object objB)
+public static System.Boolean ReferenceEquals(System.Object objA, System.Object objB)
 public static System.Void Contains(System.String value, System.String substring)
 public static System.Void Contains(System.String value, System.String substring, System.String message)
 public static System.Void Contains(System.String value, System.String substring, System.StringComparison comparisonType)
@@ -1642,62 +1557,62 @@ public static const Microsoft.VisualStudio.TestTools.UnitTesting.TestDataSourceU
 ### Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterAction
 
 ```text
-[experimental MSTESTEXP] enum Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterAction
-[experimental MSTESTEXP] public System.Int32 value__
-[experimental MSTESTEXP] public static const Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterAction Drop = 1
-[experimental MSTESTEXP] public static const Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterAction Run = 0
-[experimental MSTESTEXP] public static const Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterAction Skip = 2
+enum Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterAction
+public System.Int32 value__
+public static const Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterAction Drop = 1
+public static const Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterAction Run = 0
+public static const Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterAction Skip = 2
 ```
 
 ### Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterContext
 
 ```text
-[experimental MSTESTEXP] sealed class Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterContext
-[experimental MSTESTEXP] public System.Void .ctor()
-[experimental MSTESTEXP] public System.Collections.Generic.IReadOnlyList`1<System.Collections.Generic.KeyValuePair`2<System.String, System.String>> Traits { get:public; set:public; }
-[experimental MSTESTEXP] public System.Collections.Generic.IReadOnlyList`1<System.String> Categories { get:public; set:public; }
-[experimental MSTESTEXP] public System.Collections.Generic.IReadOnlyList`1<System.String> ParameterTypeFullNames { get:public; set:public; }
-[experimental MSTESTEXP] public System.Nullable`1<System.Int32> MethodArity { get:public; set:public; }
-[experimental MSTESTEXP] public System.Nullable`1<System.Int32> Priority { get:public; set:public; }
-[experimental MSTESTEXP] public System.String ClassName { get:public; set:public; }
-[experimental MSTESTEXP] public System.String DisplayName { get:public; set:public; }
-[experimental MSTESTEXP] public System.String FullyQualifiedName { get:public; set:public; }
-[experimental MSTESTEXP] public System.String ManagedMethodName { get:public; set:public; }
-[experimental MSTESTEXP] public System.String ManagedTypeName { get:public; set:public; }
-[experimental MSTESTEXP] public System.String MethodName { get:public; set:public; }
-[experimental MSTESTEXP] public System.String Namespace { get:public; set:public; }
-[experimental MSTESTEXP] public System.String Source { get:public; set:public; }
+sealed class Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterContext
+public System.Void .ctor()
+public System.Collections.Generic.IReadOnlyList`1<System.Collections.Generic.KeyValuePair`2<System.String, System.String>> Traits { get:public; set:public; }
+public System.Collections.Generic.IReadOnlyList`1<System.String> Categories { get:public; set:public; }
+public System.Collections.Generic.IReadOnlyList`1<System.String> ParameterTypeFullNames { get:public; set:public; }
+public System.Nullable`1<System.Int32> MethodArity { get:public; set:public; }
+public System.Nullable`1<System.Int32> Priority { get:public; set:public; }
+public System.String ClassName { get:public; set:public; }
+public System.String DisplayName { get:public; set:public; }
+public System.String FullyQualifiedName { get:public; set:public; }
+public System.String ManagedMethodName { get:public; set:public; }
+public System.String ManagedTypeName { get:public; set:public; }
+public System.String MethodName { get:public; set:public; }
+public System.String Namespace { get:public; set:public; }
+public System.String Source { get:public; set:public; }
 ```
 
 ### Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterProviderAttribute
 
 ```text
-[experimental MSTESTEXP] sealed class Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterProviderAttribute : System.Attribute, Microsoft.VisualStudio.TestTools.UnitTesting.ITestFilterProviderAttribute
-[experimental MSTESTEXP] public System.Void .ctor(System.Type filterType)
-[experimental MSTESTEXP] public System.Type FilterType { get:public; }
+sealed class Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterProviderAttribute : System.Attribute, Microsoft.VisualStudio.TestTools.UnitTesting.ITestFilterProviderAttribute
+public System.Void .ctor(System.Type filterType)
+public System.Type FilterType { get:public; }
 ```
 
 ### Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterProviderAttribute\`1
 
 ```text
-[experimental MSTESTEXP] sealed class Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterProviderAttribute`1<TFilter> : System.Attribute, Microsoft.VisualStudio.TestTools.UnitTesting.ITestFilterProviderAttribute where TFilter : Microsoft.VisualStudio.TestTools.UnitTesting.ITestFilter, new()
-[experimental MSTESTEXP] public System.Void .ctor()
+sealed class Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterProviderAttribute`1<TFilter> : System.Attribute, Microsoft.VisualStudio.TestTools.UnitTesting.ITestFilterProviderAttribute where TFilter : Microsoft.VisualStudio.TestTools.UnitTesting.ITestFilter, new()
+public System.Void .ctor()
 ```
 
 ### Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterResult
 
 ```text
-[experimental MSTESTEXP] readonly struct Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterResult : System.IEquatable`1<Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterResult>
-[experimental MSTESTEXP] public System.Boolean Equals(Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterResult other)
-[experimental MSTESTEXP] public static Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterResult Skip(System.String reason)
-[experimental MSTESTEXP] public static System.Boolean op_Equality(Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterResult left, Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterResult right)
-[experimental MSTESTEXP] public static System.Boolean op_Inequality(Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterResult left, Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterResult right)
-[experimental MSTESTEXP] public virtual System.Boolean Equals(System.Object obj)
-[experimental MSTESTEXP] public virtual System.Int32 GetHashCode()
-[experimental MSTESTEXP] public Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterAction Action { get:public; }
-[experimental MSTESTEXP] public System.String SkipReason { get:public; }
-[experimental MSTESTEXP] public static Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterResult Drop { get:public; }
-[experimental MSTESTEXP] public static Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterResult Run { get:public; }
+readonly struct Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterResult : System.IEquatable`1<Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterResult>
+public System.Boolean Equals(Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterResult other)
+public static Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterResult Skip(System.String reason)
+public static System.Boolean op_Equality(Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterResult left, Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterResult right)
+public static System.Boolean op_Inequality(Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterResult left, Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterResult right)
+public virtual System.Boolean Equals(System.Object obj)
+public virtual System.Int32 GetHashCode()
+public Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterAction Action { get:public; }
+public System.String SkipReason { get:public; }
+public static Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterResult Drop { get:public; }
+public static Microsoft.VisualStudio.TestTools.UnitTesting.TestFilterResult Run { get:public; }
 ```
 
 ### Microsoft.VisualStudio.TestTools.UnitTesting.TestInitializeAttribute
@@ -1738,9 +1653,9 @@ public System.Collections.Generic.IList`1<System.String> ResultFiles { get:publi
 public System.Exception TestFailureException { get:public; set:public; }
 public System.Guid ExecutionId { get:public; set:public; }
 public System.Guid ParentExecId { get:public; set:public; }
-[obsolete error: This API is unused and has no effect.] public System.Int32 DatarowIndex { get:public; set:public; }
-[obsolete error: This API is unused and has no effect.] public System.Int32 InnerResultsCount { get:public; set:public; }
-[obsolete error: This API is unused and has no effect.] public System.Object ReturnValue { get:public; set:public; }
+public System.Int32 DatarowIndex { get:public; set:public; }
+public System.Int32 InnerResultsCount { get:public; set:public; }
+public System.Object ReturnValue { get:public; set:public; }
 public System.String DebugTrace { get:public; set:public; }
 public System.String DisplayName { get:public; set:public; }
 public System.String LogError { get:public; set:public; }
@@ -1763,7 +1678,7 @@ public System.Int32 Timeout { get:public; }
 ```text
 abstract class Microsoft.VisualStudio.TestTools.UnitTesting.UnitTestAssertException : System.Exception
 protected System.Void .ctor()
-[obsolete: Legacy serialization support is deprecated since .NET 8] protected System.Void .ctor(System.Runtime.Serialization.SerializationInfo info, System.Runtime.Serialization.StreamingContext context)
+protected System.Void .ctor(System.Runtime.Serialization.SerializationInfo info, System.Runtime.Serialization.StreamingContext context)
 protected System.Void .ctor(System.String msg)
 protected System.Void .ctor(System.String msg, System.Exception ex)
 ```
