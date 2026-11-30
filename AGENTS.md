@@ -9,8 +9,11 @@
   `REF=~/RiderProjects/RefTrace/artifacts/tools/ref python3 scripts/update.py`.
 - Gate: `python3 -m unittest discover -s scripts`, then `python3 scripts/update.py` and read the diff. A
   second run right after must change nothing.
-- After raising the RefTrace pin, run `python3 scripts/update.py --rebuild`: a new RefTrace can print a
-  declaration differently, and every section should come from one version of the tool.
+- The daily workflow raises the RefTrace pin itself: `dotnet tool update --local RefTrace` takes the newest
+  stable release, and a changed pin makes it run `scripts/update.py --rebuild`, because a new RefTrace can
+  print a declaration differently and every section should come from one version of the tool. Nobody needs
+  to raise the pin after a RefTrace release. Raise it by hand only to try a version early, then run
+  `--rebuild` yourself.
 - The daily workflow opens its pull request from `notes/update` with the workflow's own token and
   merges it in the same job. GitHub starts no other workflow for such a pull request, so the update job
   runs the tests itself before it pushes. A run started on another branch (`gh workflow run update.yml
