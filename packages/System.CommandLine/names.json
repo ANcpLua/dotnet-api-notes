@@ -81,7 +81,8 @@
     "TryReplaceToken": "3.0.0",
     "TwoColumnHelpRow": "2.0.0-beta4.22272.1",
     "ValidateSymbolResult": "2.0.0-beta4.22272.1",
-    "VersionOption": "3.0.0"
+    "VersionOption": "3.0.0",
+    "ZzNameTheNewRefTraceLost": "3.0.0"
   },
   "members": {
     "AcceptExistingOnly": "3.0.0",
