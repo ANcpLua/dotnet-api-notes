@@ -2,7 +2,12 @@
   "packages": [
     {
       "id": "System.CommandLine",
-      "history": ["2.0.0-beta4.22272.1", "2.0.0-beta5.25306.1", "2.0.0", "2.0.15"],
+      "history": [
+        "2.0.0-beta4.22272.1",
+        "2.0.0-beta5.25306.1",
+        "2.0.0",
+        "2.0.15"
+      ],
       "learn": [
         "https://learn.microsoft.com/en-us/dotnet/standard/commandline/",
         "https://learn.microsoft.com/en-us/dotnet/standard/commandline/get-started-tutorial",
@@ -14,6 +19,28 @@
         "https://learn.microsoft.com/en-us/dotnet/standard/commandline/how-to-enable-tab-completion",
         "https://learn.microsoft.com/en-us/dotnet/standard/commandline/design-guidance",
         "https://learn.microsoft.com/en-us/dotnet/standard/commandline/migration-guide-2.0.0-beta5"
+      ]
+    },
+    {
+      "id": "MSTest.TestFramework",
+      "history": [
+        "4.3.0",
+        "4.4.1",
+        "4.5.1"
+      ],
+      "learn": [
+        "https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-mstest-intro",
+        "https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-mstest-getting-started",
+        "https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-mstest-sdk",
+        "https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-mstest-configure",
+        "https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-mstest-running-tests",
+        "https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-mstest-writing-tests",
+        "https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-mstest-writing-tests-assertions",
+        "https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-mstest-writing-tests-controlling-execution",
+        "https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-mstest-writing-tests-data-driven",
+        "https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-mstest-writing-tests-lifecycle",
+        "https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-mstest-writing-tests-testcontext",
+        "https://learn.microsoft.com/en-us/dotnet/core/testing/unit-testing-mstest-migration-v3-v4"
       ]
     }
   ]

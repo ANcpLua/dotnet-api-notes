@@ -304,8 +304,9 @@ def read_learn_page(url: str, published: str | None, current: dict[str, set[str]
     updated = metadata.get("updated_at", "")
     if updated and published:
         days = days_between(updated, published)
-        age = (f"updated {days} days before it was published" if days > 0
-               else f"updated {-days} days after it was published" if days < 0 else "updated the day it was published")
+        span = f"{abs(days)} day{'' if abs(days) == 1 else 's'}"
+        age = (f"updated {span} before it was published" if days > 0
+               else f"updated {span} after it was published" if days < 0 else "updated the day it was published")
     else:
         age = "not known"
     title = metadata.get("title", url).removesuffix(" | Microsoft Learn").removesuffix(" - .NET")
