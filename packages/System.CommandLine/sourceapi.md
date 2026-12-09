@@ -1,12 +1,12 @@
-# System.CommandLine 3.0.0
+# System.CommandLine 3.0.1
 
-- Package: System.CommandLine 3.0.0, published 2026-11-10T13:09:04Z, framework folder net10.0 (of net10.0, netstandard2.0), SHA-256 214c8faaab3dbe6009d60d34cd7a093f758cf2a16228e00bc29feeedd108fd41
-- Source: https://api.nuget.org/v3-flatcontainer/system.commandline/3.0.0/system.commandline.3.0.0.nupkg
+- Package: System.CommandLine 3.0.1, published 2026-12-08T17:56:56Z, framework folder net10.0 (of net10.0, netstandard2.0), SHA-256 3bf0cd979824002af03c9b81786cb67f1cb0d26360994e0db155910fd9438f62
+- Source: https://api.nuget.org/v3-flatcontainer/system.commandline/3.0.1/system.commandline.3.0.1.nupkg
 - Declared public and protected API, read from the assemblies' metadata. Types and members are in ordinal order.
 
 ## lib/net10.0/System.CommandLine.dll
 
-Assembly System.CommandLine, Version=3.0.0.0, informational version 3.0.0+297acf930fb0f5c07fd4e51d78e521b4ad2e5d1f; 38 types.
+Assembly System.CommandLine, Version=3.0.1.0, informational version 3.0.1+d203efbcc95e6e682202de9bfe890a1bfd20a3f9; 38 types.
 
 ### System.CommandLine.Argument
 
