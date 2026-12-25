@@ -46,14 +46,14 @@ public static System.CommandLine.ArgumentArity ZeroOrOne { get:public; }
 
 ```text
 static class System.CommandLine.ArgumentValidation
-public static System.CommandLine.Argument`1<System.IO.DirectoryInfo> AcceptExistingOnly(System.CommandLine.Argument`1<System.IO.DirectoryInfo> argument)
-public static System.CommandLine.Argument`1<System.IO.FileInfo> AcceptExistingOnly(System.CommandLine.Argument`1<System.IO.FileInfo> argument)
-public static System.CommandLine.Argument`1<System.IO.FileSystemInfo> AcceptExistingOnly(System.CommandLine.Argument`1<System.IO.FileSystemInfo> argument)
-public static System.CommandLine.Argument`1<T> AcceptExistingOnly<T>(System.CommandLine.Argument`1<T> argument) where T : System.Collections.Generic.IEnumerable`1<System.IO.FileSystemInfo>
-public static System.CommandLine.Argument`1<T> AcceptLegalFileNamesOnly<T>(System.CommandLine.Argument`1<T> argument)
-public static System.CommandLine.Argument`1<T> AcceptLegalFilePathsOnly<T>(System.CommandLine.Argument`1<T> argument)
-public static System.CommandLine.Argument`1<T> AcceptOnlyFromAmong<T>(System.CommandLine.Argument`1<T> argument, System.StringComparer comparer, System.String[] values)
-public static System.CommandLine.Argument`1<T> AcceptOnlyFromAmong<T>(System.CommandLine.Argument`1<T> argument, System.String[] values)
+public static System.CommandLine.Argument`1<System.IO.DirectoryInfo> AcceptExistingOnly(this System.CommandLine.Argument`1<System.IO.DirectoryInfo> argument)
+public static System.CommandLine.Argument`1<System.IO.FileInfo> AcceptExistingOnly(this System.CommandLine.Argument`1<System.IO.FileInfo> argument)
+public static System.CommandLine.Argument`1<System.IO.FileSystemInfo> AcceptExistingOnly(this System.CommandLine.Argument`1<System.IO.FileSystemInfo> argument)
+public static System.CommandLine.Argument`1<T> AcceptExistingOnly<T>(this System.CommandLine.Argument`1<T> argument) where T : System.Collections.Generic.IEnumerable`1<System.IO.FileSystemInfo>
+public static System.CommandLine.Argument`1<T> AcceptLegalFileNamesOnly<T>(this System.CommandLine.Argument`1<T> argument)
+public static System.CommandLine.Argument`1<T> AcceptLegalFilePathsOnly<T>(this System.CommandLine.Argument`1<T> argument)
+public static System.CommandLine.Argument`1<T> AcceptOnlyFromAmong<T>(this System.CommandLine.Argument`1<T> argument, System.StringComparer comparer, System.String[] values)
+public static System.CommandLine.Argument`1<T> AcceptOnlyFromAmong<T>(this System.CommandLine.Argument`1<T> argument, System.String[] values)
 ```
 
 ### System.CommandLine.Argument\`1
@@ -98,8 +98,8 @@ public System.CommandLine.Invocation.CommandLineAction Action { get:public; set:
 
 ```text
 static class System.CommandLine.CompletionSourceExtensions
-public static System.Void Add(System.Collections.Generic.List`1<System.Func`2<System.CommandLine.Completions.CompletionContext, System.Collections.Generic.IEnumerable`1<System.CommandLine.Completions.CompletionItem>>> completionSources, System.Func`2<System.CommandLine.Completions.CompletionContext, System.Collections.Generic.IEnumerable`1<System.String>> completionsDelegate)
-public static System.Void Add(System.Collections.Generic.List`1<System.Func`2<System.CommandLine.Completions.CompletionContext, System.Collections.Generic.IEnumerable`1<System.CommandLine.Completions.CompletionItem>>> completionSources, System.String[] completions)
+public static System.Void Add(this System.Collections.Generic.List`1<System.Func`2<System.CommandLine.Completions.CompletionContext, System.Collections.Generic.IEnumerable`1<System.CommandLine.Completions.CompletionItem>>> completionSources, System.Func`2<System.CommandLine.Completions.CompletionContext, System.Collections.Generic.IEnumerable`1<System.String>> completionsDelegate)
+public static System.Void Add(this System.Collections.Generic.List`1<System.Func`2<System.CommandLine.Completions.CompletionContext, System.Collections.Generic.IEnumerable`1<System.CommandLine.Completions.CompletionItem>>> completionSources, System.String[] completions)
 ```
 
 ### System.CommandLine.Completions.CompletionContext
@@ -261,10 +261,10 @@ public virtual System.CommandLine.Invocation.CommandLineAction Action { get:publ
 
 ```text
 static class System.CommandLine.OptionValidation
-public static System.CommandLine.Option`1<System.IO.DirectoryInfo> AcceptExistingOnly(System.CommandLine.Option`1<System.IO.DirectoryInfo> option)
-public static System.CommandLine.Option`1<System.IO.FileInfo> AcceptExistingOnly(System.CommandLine.Option`1<System.IO.FileInfo> option)
-public static System.CommandLine.Option`1<System.IO.FileSystemInfo> AcceptExistingOnly(System.CommandLine.Option`1<System.IO.FileSystemInfo> option)
-public static System.CommandLine.Option`1<T> AcceptExistingOnly<T>(System.CommandLine.Option`1<T> option) where T : System.Collections.Generic.IEnumerable`1<System.IO.FileSystemInfo>
+public static System.CommandLine.Option`1<System.IO.DirectoryInfo> AcceptExistingOnly(this System.CommandLine.Option`1<System.IO.DirectoryInfo> option)
+public static System.CommandLine.Option`1<System.IO.FileInfo> AcceptExistingOnly(this System.CommandLine.Option`1<System.IO.FileInfo> option)
+public static System.CommandLine.Option`1<System.IO.FileSystemInfo> AcceptExistingOnly(this System.CommandLine.Option`1<System.IO.FileSystemInfo> option)
+public static System.CommandLine.Option`1<T> AcceptExistingOnly<T>(this System.CommandLine.Option`1<T> option) where T : System.Collections.Generic.IEnumerable`1<System.IO.FileSystemInfo>
 ```
 
 ### System.CommandLine.Option\`1
