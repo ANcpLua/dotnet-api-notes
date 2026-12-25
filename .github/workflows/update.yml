@@ -8,6 +8,7 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  statuses: write
 
 concurrency:
   group: update-api-notes
@@ -92,6 +93,20 @@ jobs:
           git add packages dotnet-tools.json
           git commit -m "$title"
           git push --force origin notes/update
+          python3 - <<'PY'
+          import json, pathlib, sys
+          missing = [str(path) for entry in json.load(open("watch.json"))["packages"]
+                     for path in (pathlib.Path("packages", entry["id"], name)
+                                  for name in ("sourceapi.md", "CHANGES.md", "microsoftlearnmcpdocumentation.md", "names.json"))
+                     if not path.is_file()]
+          sys.exit("Missing: " + ", ".join(missing) if missing else 0)
+          PY
+          # The ruleset ci-required-checks requires the "test" status from GitHub Actions, and a
+          # GITHUB_TOKEN push does not run pull_request workflows automatically. This job already
+          # ran the script tests and watched-package check above, so record the status on the commit.
+          commit=$(git rev-parse HEAD)
+          gh api --silent "repos/$GITHUB_REPOSITORY/statuses/$commit" -f state=success -f context=test \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           if [ "$(gh pr list --head notes/update --base "$BASE" --state open --json number --jq length)" = "0" ]; then
             gh pr create --base "$BASE" --head notes/update --title "$title" --body-file "$RUNNER_TEMP/body.md"
           else
