@@ -9,6 +9,7 @@ Standard library only. Run it from anywhere: python3 scripts/update.py
 from __future__ import annotations
 
 import argparse
+from http.client import HTTPException
 import json
 import os
 import re
@@ -36,7 +37,12 @@ class UpdateError(RuntimeError):
 
 def ref_command() -> list[str]:
     """The pinned RefTrace of this repository, or the command in REF (for a build that isn't released)."""
-    return shlex.split(os.environ.get("REF", "dotnet tool run ref --"))
+    raw = os.environ.get("REF", "").strip()
+    parts = shlex.split(raw) if raw else ["dotnet", "tool", "run", "ref", "--"]
+    if not parts:
+        return ["dotnet", "tool", "run", "ref", "--"]
+    parts[0] = os.path.expanduser(parts[0])
+    return parts
 
 
 def ref(*arguments: str) -> str:
@@ -51,9 +57,16 @@ def ref_json(*arguments: str) -> dict:
     try:
         report = json.loads(result.stdout)
     except json.JSONDecodeError as error:
-        raise UpdateError(f"ref {' '.join(arguments)} printed no JSON: {result.stderr.strip()}") from error
+        raise UpdateError(f"ref {' '.join(arguments)} printed no JSON: {(result.stderr or result.stdout).strip()}") from error
+    if not isinstance(report, dict):
+        raise UpdateError(f"ref {' '.join(arguments)} returned non-object JSON: {type(report).__name__}")
     if report.get("kind") == "error":
-        raise UpdateError(f"ref {' '.join(arguments)}: {report['data']['code']}: {report['data']['message']}")
+        data = report.get("data") or {}
+        raise UpdateError(f"ref {' '.join(arguments)}: {data.get('code', 'error')}: {data.get('message', '')}")
+    if result.returncode != 0:
+        raise UpdateError(f"ref {' '.join(arguments)} failed ({result.returncode}): {(result.stderr or result.stdout).strip()}")
+    if "data" not in report:
+        raise UpdateError(f"ref {' '.join(arguments)} returned no data field")
     return report["data"]
 
 
@@ -167,7 +180,9 @@ def http(url: str, *, data: bytes | None = None, headers: dict[str, str]) -> str
         try:
             with urllib.request.urlopen(request, timeout=60) as response:
                 return response.read().decode("utf-8")
-        except (urllib.error.URLError, TimeoutError) as error:
+        except UnicodeDecodeError as error:
+            raise UpdateError(f"{url}: non-UTF-8 response: {error}") from error
+        except (urllib.error.URLError, TimeoutError, HTTPException, ConnectionError) as error:
             status = getattr(error, "code", None)
             if attempt == 2 or (status is not None and status not in (429, 500, 502, 503, 504)):
                 raise UpdateError(f"{url}: {error}") from error
@@ -285,10 +300,15 @@ def learn_document(package: str, version: str, published: str | None, pages: lis
     for page in pages:
         lines.append(f"| [{page['title']}]({page['url']}) | {page['updated'][:10] or 'not recorded'} | {page['age']} | {len(page['retired'])} |")
     for page in pages:
+        commit_note = ""
+        if page["commit"]:
+            commit_short = page["commit"][:10]
+            commit_note = (f"; source commit [{commit_short}]({page['commit_url']})"
+                           if page["commit_url"] else f"; source commit `{commit_short}`")
         lines += ["", f"## {page['title']}", "", f"- Page: {page['url']}",
                   f"- Last updated: {page['updated'][:10] or 'not recorded'}"
                   + (f"; `ms.date` {page['ms_date'][:10]}" if page["ms_date"] else "")
-                  + (f"; source commit [{page['commit'][:10]}]({page['commit_url']})" if page["commit"] else ""),
+                  + commit_note,
                   f"- Relative to this version: {page['age']}",
                   f"- Version numbers in the text: {code_list(page['versions'])}",
                   "- Names in its code that this version no longer has: "
@@ -316,24 +336,36 @@ def read_learn_page(url: str, published: str | None, current: dict[str, set[str]
 
 # ---- One package ----------------------------------------------------------------------------------
 
-def update_package(entry: dict, *, rebuild: bool) -> list[str]:
+def build_version_chain(history: list[str], existing_tracked: list[str], current: str) -> list[str]:
+    """Chronological, deduplicated list of versions to rebuild: watch.json history, any previously tracked
+    versions from CHANGES.md (oldest first), and the current version."""
+    chain: list[str] = []
+    seen: set[str] = set()
+    for step in (*history, *reversed(existing_tracked), current):
+        if step not in seen:
+            seen.add(step)
+            chain.append(step)
+    return chain
+
+
+def update_package(entry: dict, *, rebuild: bool, skip_learn: bool = False) -> list[str]:
     """Returns one line per thing that changed, for the pull request."""
     package = entry["id"]
     folder = ROOT / "packages" / package
-    folder.mkdir(parents=True, exist_ok=True)
     changes_path, names_path, api_path = folder / "CHANGES.md", folder / "names.json", folder / "sourceapi.md"
     extra = package_arguments(entry)
 
     newest = ref_json("api", package, *extra)
     version, published = newest["package"]["version"], newest["package"].get("published")
-    existing = "" if rebuild or not changes_path.exists() else changes_path.read_text(encoding="utf-8")
-    tracked = tracked_versions(existing)
+    prior_changes = changes_path.read_text(encoding="utf-8") if changes_path.exists() else ""
+    prior_tracked = tracked_versions(prior_changes)
     last_seen = {} if rebuild or not names_path.exists() else json.loads(names_path.read_text(encoding="utf-8"))
     summary: list[str] = []
 
-    if not tracked:
-        # First run: walk the history in watch.json so retired names and older sections exist from the start.
-        chain = [*entry.get("history", []), version]
+    if rebuild or not prior_tracked:
+        # First run or rebuild: walk watch.json history plus every previously tracked version so intermediate
+        # releases recorded in CHANGES.md are never dropped by a RefTrace pin bump.
+        chain = build_version_chain(entry.get("history", []), prior_tracked, version)
         sections, previous = [], None
         for step in chain:
             api = newest if step == version else ref_json("api", package, step, *extra)
@@ -344,28 +376,38 @@ def update_package(entry: dict, *, rebuild: bool) -> list[str]:
             previous = step
         sections.reverse()
         summary.append(f"{package}: tracked from {chain[0]} to {version}")
-    elif tracked[0] != version:
+    elif prior_tracked[0] != version:
         record_names(last_seen, api_names(newest), version)
-        sections = [change_section(package, version, published, tracked[0],
-                                   ref("api", package, version, "--since", tracked[0], *extra)), *split_sections(existing)]
-        summary.append(f"{package} {version} (was {tracked[0]})")
+        sections = [change_section(package, version, published, prior_tracked[0],
+                                   ref("api", package, version, "--since", prior_tracked[0], *extra)), *split_sections(prior_changes)]
+        summary.append(f"{package} {version} (was {prior_tracked[0]})")
     else:
-        sections = split_sections(existing)
+        sections = split_sections(prior_changes)
 
-    write(changes_path, changes_header(package) + "\n" + "\n".join(sections))
-    write(names_path, json.dumps({kind: dict(sorted(last_seen.get(kind, {}).items())) for kind in ("types", "members")},
-                                 indent=2) + "\n")
-    write(api_path, ref("api", package, version, *extra))
+    changes_text = changes_header(package) + "\n" + "\n".join(sections)
+    names_text = json.dumps({kind: dict(sorted(last_seen.get(kind, {}).items())) for kind in ("types", "members")},
+                            indent=2) + "\n"
+    api_text = ref("api", package, version, *extra)
 
-    current = api_names(newest)
-    retired = retired_names(last_seen, version, ambiguous_names(current, base_library_names()))
-    pages = [read_learn_page(url, published, current, retired) for url in entry.get("learn", [])]
     learn_path = folder / "microsoftlearnmcpdocumentation.md"
-    before = learn_path.read_text(encoding="utf-8") if learn_path.exists() else None
-    after = learn_document(package, version, published, pages)
-    write(learn_path, after)
-    if before is not None and before != after and not summary:
-        summary.append(f"{package}: Microsoft Learn pages changed")
+    learn_before: str | None = None
+    learn_after: str | None = None
+    if not skip_learn:
+        current = api_names(newest)
+        retired = retired_names(last_seen, version, ambiguous_names(current, base_library_names()))
+        pages = [read_learn_page(url, published, current, retired) for url in entry.get("learn", [])]
+        learn_before = learn_path.read_text(encoding="utf-8") if learn_path.exists() else None
+        learn_after = learn_document(package, version, published, pages)
+
+    # Write only after every RefTrace and Learn fetch has succeeded so a transient error leaves files consistent.
+    folder.mkdir(parents=True, exist_ok=True)
+    write(changes_path, changes_text)
+    write(names_path, names_text)
+    write(api_path, api_text)
+    if learn_after is not None:
+        write(learn_path, learn_after)
+        if learn_before is not None and learn_before != learn_after and not summary:
+            summary.append(f"{package}: Microsoft Learn pages changed")
     return summary
 
 
@@ -392,7 +434,8 @@ def lost_names(before: Path, after: Path) -> list[str]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n", 1)[0])
     parser.add_argument("--package", help="Only this package ID from watch.json.")
-    parser.add_argument("--rebuild", action="store_true", help="Forget CHANGES.md and names.json and rebuild them from the history in watch.json.")
+    parser.add_argument("--rebuild", action="store_true", help="Rebuild CHANGES.md and names.json across watch.json history and previously tracked versions.")
+    parser.add_argument("--skip-learn", action="store_true", help="Only regenerate RefTrace outputs (CHANGES.md, names.json, sourceapi.md) without fetching Microsoft Learn.")
     parser.add_argument("--summary", type=Path, help="Write the pull request title (first line) and body to this file.")
     parser.add_argument("--lost-names", type=Path, metavar="DIR",
                         help="Only compare: list the names that DIR (an earlier copy of packages/) has and packages/ lacks; exit 1 if any.")
@@ -412,7 +455,7 @@ def main() -> int:
     summary: list[str] = []
     try:
         for entry in entries:
-            summary += update_package(entry, rebuild=arguments.rebuild)
+            summary += update_package(entry, rebuild=arguments.rebuild, skip_learn=arguments.skip_learn)
     except UpdateError as error:
         print(f"error: {error}", file=sys.stderr)
         return 1

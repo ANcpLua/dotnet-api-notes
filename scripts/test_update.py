@@ -100,6 +100,84 @@ class Learn(unittest.TestCase):
         self.assertIn("- Names in its code that this version no longer has: `SetHandler` (last in 1.0.0)", document)
         self.assertEqual(340, update.days_between("2025-12-04T22:24:00.0000000Z", "2026-11-10T13:09:04Z"))
 
+    def test_document_renders_commit_without_url_as_inline_code(self):
+        page = {"url": "https://learn.example/page", "title": "Page", "updated": "2025-12-04T22:24:00Z",
+                "ms_date": "", "commit": "abcdef1234567890", "commit_url": "", "age": "not known",
+                "types": [], "members": [], "retired": {}, "versions": []}
+        document = update.learn_document("Pkg", "2.0.0", None, [page])
+        self.assertIn("source commit `abcdef1234`", document)
+        self.assertNotIn("]()", document)
+
+
+class Hardening(unittest.TestCase):
+    def test_build_version_chain_preserves_previously_tracked_versions_and_deduplicates(self):
+        chain = update.build_version_chain(
+            ["2.0.0-beta4", "2.0.0"],
+            ["3.0.1", "3.0.0", "2.0.0", "2.0.0-beta4"],
+            "3.0.1",
+        )
+        self.assertEqual(["2.0.0-beta4", "2.0.0", "3.0.0", "3.0.1"], chain)
+        self.assertEqual(["1.0.0", "2.0.0"], update.build_version_chain(["1.0.0", "2.0.0"], [], "2.0.0"))
+
+    def test_ref_command_handles_empty_env_and_expands_tilde(self):
+        with mock.patch.dict(update.os.environ, {"REF": "   "}):
+            self.assertEqual(["dotnet", "tool", "run", "ref", "--"], update.ref_command())
+        with mock.patch.dict(update.os.environ, {"REF": "~/bin/ref --flag"}):
+            cmd = update.ref_command()
+            self.assertFalse(cmd[0].startswith("~"))
+            self.assertTrue(cmd[0].endswith("/bin/ref"))
+            self.assertEqual("--flag", cmd[1])
+
+    def test_ref_json_rejects_nonzero_exit_and_non_dict(self):
+        bad_exit = mock.Mock(returncode=1, stdout='{"data": {}}', stderr="boom")
+        with mock.patch.object(update.subprocess, "run", return_value=bad_exit):
+            with self.assertRaisesRegex(update.UpdateError, "failed \\(1\\)"):
+                update.ref_json("api", "Pkg")
+        non_dict = mock.Mock(returncode=0, stdout="[]", stderr="")
+        with mock.patch.object(update.subprocess, "run", return_value=non_dict):
+            with self.assertRaisesRegex(update.UpdateError, "non-object JSON"):
+                update.ref_json("api", "Pkg")
+
+    def test_http_retries_connection_reset_and_rejects_bad_utf8(self):
+        response = mock.MagicMock()
+        response.__enter__.return_value.read.return_value = b"ok"
+        with mock.patch.object(update.urllib.request, "urlopen", side_effect=[ConnectionResetError("reset"), response]), \
+                mock.patch.object(update.time, "sleep") as sleep:
+            self.assertEqual("ok", update.http("https://example.test", headers={}))
+            self.assertEqual(1, sleep.call_count)
+
+        bad_utf8 = mock.MagicMock()
+        bad_utf8.__enter__.return_value.read.return_value = b"\xff\xfe"
+        with mock.patch.object(update.urllib.request, "urlopen", return_value=bad_utf8):
+            with self.assertRaisesRegex(update.UpdateError, "non-UTF-8"):
+                update.http("https://example.test", headers={})
+
+    def test_update_package_writes_nothing_if_learn_fetch_fails_and_supports_skip_learn(self):
+        import tempfile
+        from pathlib import Path
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            entry = {"id": "Demo.Pkg", "history": ["1.0.0"], "learn": ["https://learn.example/p"]}
+            fake_api = lambda version: {
+                "package": {"version": version, "published": "2026-12-01T00:00:00Z"},
+                "assemblies": [{"types": [{"name": "Demo.Type", "members": [{"name": "Run"}]}]}],
+            }
+            with mock.patch.object(update, "ROOT", root), \
+                    mock.patch.object(update, "ref_json", side_effect=lambda *args: fake_api(args[2] if len(args) > 2 else "2.0.0")), \
+                    mock.patch.object(update, "ref", return_value="# Demo.Pkg\n\n## API\n"), \
+                    mock.patch.object(update, "base_library_names", return_value={"types": set(), "members": set(), "namespaces": set()}), \
+                    mock.patch.object(update, "read_learn_page", side_effect=update.UpdateError("Learn down")):
+                with self.assertRaisesRegex(update.UpdateError, "Learn down"):
+                    update.update_package(entry, rebuild=False)
+                self.assertFalse((root / "packages" / "Demo.Pkg" / "CHANGES.md").exists())
+
+                summary = update.update_package(entry, rebuild=False, skip_learn=True)
+                self.assertEqual(["Demo.Pkg: tracked from 1.0.0 to 2.0.0"], summary)
+                self.assertTrue((root / "packages" / "Demo.Pkg" / "CHANGES.md").exists())
+                self.assertTrue((root / "packages" / "Demo.Pkg" / "names.json").exists())
+                self.assertTrue((root / "packages" / "Demo.Pkg" / "sourceapi.md").exists())
+                self.assertFalse((root / "packages" / "Demo.Pkg" / "microsoftlearnmcpdocumentation.md").exists())
+
 
 class LostNames(unittest.TestCase):
     def test_a_rebuild_may_add_names_but_not_lose_them(self):
