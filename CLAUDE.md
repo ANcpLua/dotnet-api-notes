@@ -14,7 +14,9 @@
   print a declaration differently and every section should come from one version of the tool. Nobody needs
   to raise the pin after a RefTrace release. If that rebuild fails or loses a type or member name
   (`scripts/update.py --lost-names`), the run keeps the previous pin, updates the notes with it and fails
-  at the end; fix RefTrace, and the next run raises the pin. Raise it by hand only to try a version early,
+  at the end; fix RefTrace, and the next run raises the pin. `--lost-names` checks only that no type or
+  member name vanished: a RefTrace bug that keeps all names while printing a wrong signature still
+  auto-merges and is recovered by reverting the merged pull request. Raise it by hand only to try a version early,
   then run `--rebuild` and `--lost-names` yourself.
 - The daily workflow opens its pull request from `notes/update` with the workflow's own token and
   merges it in the same job. GitHub starts no other workflow for such a pull request, so the update job
