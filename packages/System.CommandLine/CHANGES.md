@@ -269,7 +269,7 @@ The declared public API of the two versions is the same in these framework folde
 #### System.CommandLine.Binding.IValueDescriptor\`1
 
 ```diff
-- interface System.CommandLine.Binding.IValueDescriptor`1<T> : System.CommandLine.Binding.IValueDescriptor
+- interface System.CommandLine.Binding.IValueDescriptor`1<out T> : System.CommandLine.Binding.IValueDescriptor
 ```
 
 #### System.CommandLine.Binding.IValueSource
@@ -686,7 +686,7 @@ The declared public API of the two versions is the same in these framework folde
 #### System.CommandLine.Parsing.ParseArgument\`1
 
 ```diff
-- delegate System.CommandLine.Parsing.ParseArgument`1<T>
+- delegate System.CommandLine.Parsing.ParseArgument`1<out T>
 - public System.Void .ctor(System.Object object, System.IntPtr method)
 - public virtual System.IAsyncResult BeginInvoke(System.CommandLine.Parsing.ArgumentResult result, System.AsyncCallback callback, System.Object object)
 - public virtual T EndInvoke(System.IAsyncResult result)
@@ -753,7 +753,7 @@ The declared public API of the two versions is the same in these framework folde
 #### System.CommandLine.Parsing.ValidateSymbolResult\`1
 
 ```diff
-- delegate System.CommandLine.Parsing.ValidateSymbolResult`1<T> where T : System.CommandLine.Parsing.SymbolResult
+- delegate System.CommandLine.Parsing.ValidateSymbolResult`1<in T> where T : System.CommandLine.Parsing.SymbolResult
 - public System.Void .ctor(System.Object object, System.IntPtr method)
 - public virtual System.IAsyncResult BeginInvoke(T symbolResult, System.AsyncCallback callback, System.Object object)
 - public virtual System.Void EndInvoke(System.IAsyncResult result)
